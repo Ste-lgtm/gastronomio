@@ -914,9 +914,8 @@ function renderList(){
   list.innerHTML = g.items.map((t,i) => {
     const past = t.d < today, isToday = +t.d===+today;
     const meta = [t.orario, t.indirizzo, t.note].filter(Boolean).map(esc).join(" · ");
-    const q = encodeURIComponent([t.indirizzo, t.luogo].filter(Boolean).join(", "));
     const badge = isToday ? `<span class="badge today">Oggi</span>` : (t===nextT ? `<span class="badge">Prossima</span>` : "");
-    return `<a class="row${i%2?" alt":""}${past?" past":""}" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">
+    return `<a class="row${i%2?" alt":""}${past?" past":""}" href="${esc(mapsLink(t.luogo, t.indirizzo))}" target="_blank" rel="noopener">
       <span class="day">${GIORNI[t.d.getDay()]}</span>
       <span class="num">${String(t.d.getDate()).padStart(2,"0")}</span>
       <span class="place">${esc(t.luogo)}${badge}<span class="meta">${meta}</span></span>
@@ -931,7 +930,31 @@ function renderNextChip(t){
   $("#nextChip").hidden = false;
 }
 
-const STATE = { tappe: [], menu: [], occupati: {}, live: false };
+const STATE = { tappe: [], menu: [], citta: [], occupati: {}, live: false };
+
+/* ---------- POSIZIONE SU GOOGLE MAPS ----------
+   Dal foglio "Città": prima le coordinate (colonna E), poi l'indirizzo (colonna B);
+   se la città non c'è, l'indirizzo scritto nella tappa. */
+const normKey = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+function parseCoord(s){
+  s = String(s||"").trim(); let m;
+  // 45,95634, 12,66031  oppure  45,95634; 12,66031  (virgola decimale)
+  if((m = s.match(/^(-?\d{1,2}),(\d+)\s*[,;]\s*(-?\d{1,3}),(\d+)$/))) return check(+(m[1]+"."+m[2]), +(m[3]+"."+m[4]));
+  if((m = s.match(/^(-?\d{1,2}),(\d+)\s+(-?\d{1,3}),(\d+)$/))) return check(+(m[1]+"."+m[2]), +(m[3]+"."+m[4]));
+  // 45.95634, 12.66031  |  45.95634 12.66031  |  45.95634;12.66031
+  if((m = s.match(/(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)/))) return check(+m[1], +m[2]);
+  return null;
+  function check(a, b){ return Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a || b) ? [a, b] : null; }
+}
+function mapsLink(luogo, indirizzoTappa){
+  const c = (STATE.citta || []).find(x => normKey(x.citta) === normKey(luogo)) || {};
+  const pos = String(c.coordinate || "").trim();
+  if(/^https?:\/\//i.test(pos)) return pos;                       // link di Google Maps incollato così com'è
+  const ll = parseCoord(pos);
+  if(ll) return `https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}`;
+  const q = [c.indirizzo || indirizzoTappa, luogo].filter(Boolean).join(", ");
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
 function showTappe(list){ STATE.tappe = list || []; const next=prepareTappe(list); renderTabs(); renderList(); renderNextChip(next); }
 
 /* ===================== MENU ===================== */
@@ -978,6 +1001,7 @@ async function apiGet(){
 }
 function applyApi(d, live){
   STATE.occupati = d.occupati || {};
+  if(d.citta) STATE.citta = d.citta;
   STATE.live = !!live;
   showTappe(d.tappe || []);
   showMenu(d.menu || []);
@@ -988,7 +1012,7 @@ async function init(){
   if(CONFIG.ORDINI_URL){
     const c = cacheGet(KA);
     if(c) applyApi(c, false);
-    try{ const d = await apiGet(); cacheSet(KA, {tappe:d.tappe, menu:d.menu}); applyApi(d, true); return; }
+    try{ const d = await apiGet(); cacheSet(KA, {tappe:d.tappe, menu:d.menu, citta:d.citta}); applyApi(d, true); return; }
     catch(e){ if(c) return; }
   }
   if(!CONFIG.SHEET_ID){ showTappe(FALLBACK_TAPPE); showMenu(FALLBACK_MENU); return; }
@@ -1260,7 +1284,6 @@ $("#odForm").addEventListener("submit", async e => {
 
 function showDone(j, t){
   const d = parseDate(j.data) || t.d;
-  const q = encodeURIComponent([j.indirizzo, j.luogo].filter(Boolean).join(", "));
   const nome1 = String(j.nome || "").split(/\s+/)[0];
   $("#odDoneBody").innerHTML = `
     <div class="od-thanks">
@@ -1270,7 +1293,7 @@ function showDone(j, t){
       <div class="od-sum">
         <div class="od-sum-row"><span>Ordine</span><span><b>n. ${esc(j.id)}</b></span></div>
         <div class="od-sum-row"><span>Quando</span><span>${esc(dayLabel(d))}<br><b style="color:var(--orange)">${esc(String(j.fascia).replace("-", " – "))}</b></span></div>
-        <div class="od-sum-row"><span>Dove</span><span><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${esc(j.luogo)}${j.indirizzo ? "<br>" + esc(j.indirizzo) : ""}</a></span></div>
+        <div class="od-sum-row"><span>Dove</span><span><a href="${esc(mapsLink(j.luogo, j.indirizzo))}" target="_blank" rel="noopener">${esc(j.luogo)}${j.indirizzo ? "<br>" + esc(j.indirizzo) : ""}</a></span></div>
         <div class="od-sum-items">${(j.items || []).map(i => `<div><span><b>${i.qty} ×</b> ${esc(i.nome)}</span><span>${money(i.prezzo * i.qty)}</span></div>`).join("")}</div>
         <div class="od-sum-row"><span>Telefono</span><span>${esc(j.telefono)}</span></div>
         <div class="od-sum-row od-sum-tot"><span>Totale</span><span>${money(j.totale)}</span></div>
