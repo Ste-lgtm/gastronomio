@@ -68,7 +68,8 @@ const CONFIG = {
     inizio: "18:30",           // se nella colonna "orario" delle Tappe manca l'orario
     fine: "21:30",             // ultima fascia 21:20-21:30
     passo: 10,                 // minuti per fascia
-    anticipo: 10               // oggi: non si prenota una fascia che inizia entro 10 minuti
+    anticipo: 10,              // oggi: non si prenota una fascia che inizia entro 10 minuti
+    escludi: ["Evento Aziendale"]  // tappe senza ordini online (dicitura nella colonna B delle Tappe)
   },
   TAB_TAPPE: "Tappe",
   TAB_MENU: "Menu",
@@ -1098,12 +1099,17 @@ function fascePrenotabili(t){
   const n = new Date(), lim = n.getHours()*60 + n.getMinutes() + ORD.anticipo;
   return all.filter(f => toMin(f) >= lim);
 }
+/* niente ordini online per gli eventi aziendali */
+const tappaOrdinabile = luogo => {
+  const l = normKey(luogo);
+  return !!l && !(ORD.escludi || []).some(x => l.includes(normKey(x)));
+};
 /* le prossime 3 date con almeno una fascia ancora prenotabile */
 function prossimeDate(){
   const t0 = oggi();
   return (STATE.tappe || [])
     .map(t => ({...t, d: parseDate(t.data)}))
-    .filter(t => t.d && t.luogo && t.d >= t0)
+    .filter(t => t.d && t.luogo && t.d >= t0 && tappaOrdinabile(t.luogo))
     .sort((a,b) => a.d - b.d)
     .filter(t => fascePrenotabili(t).length)
     .slice(0, 3);
