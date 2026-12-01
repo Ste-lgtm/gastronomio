@@ -947,6 +947,7 @@ function renderNextChip(t){
 }
 
 const STATE = { tappe: [], menu: [], citta: [], occupati: {}, live: false };
+const SEZIONE_FOTO = "Lo special";   // righe del Menu che mostrano la foto della colonna "immagine"
 
 /* ---------- POSIZIONE SU GOOGLE MAPS ----------
    Dal foglio "Città": prima le coordinate (colonna E), poi l'indirizzo (colonna B);
@@ -974,6 +975,16 @@ function mapsLink(luogo, indirizzoTappa){
 function showTappe(list){ STATE.tappe = list || []; const next=prepareTappe(list); renderTabs(); renderList(); renderNextChip(next); }
 
 /* ===================== MENU ===================== */
+/* foto dei prodotti: link https, link GitHub (convertito) o percorso del sito come img/Napoletano.png */
+function linkFoto(v){
+  const t = String(v || "").trim();
+  if(!t) return "";
+  const gh = t.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/(?:blob|raw)\/(.+)$/i);
+  if(gh) return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3].replace(/\?.*$/, "")}`;
+  if(/^https?:\/\//i.test(t)) return t;
+  if(/^[\w\-.\/ %]+\.(png|jpe?g|webp|gif|avif)$/i.test(t) && !/^\.\.\//.test(t)) return t.replace(/^\.?\//, "");
+  return "";
+}
 function showMenu(items){
   STATE.menu = items || [];
   const t = items.find(i => /^titolo$/i.test((i.sezione||"").trim()));
@@ -990,6 +1001,7 @@ function showMenu(items){
     img.src = u;
   }
   items = items.filter(i => i !== t && i.nome && !/^(no|n|false|0)$/i.test(i.visibile||""));
+  items.forEach(i => { if(!i.foto && normKey(i.sezione) === normKey(SEZIONE_FOTO) && linkFoto(i.immagine)) i.foto = i.immagine; });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
   $("#menuBox").innerHTML = [...secs].map(([s,list]) => `
@@ -997,7 +1009,7 @@ function showMenu(items){
       <h3>${esc(s)}</h3>
       <div class="cards">${list.map(i => {
         const p = i.prezzo ? (/€/.test(i.prezzo) ? i.prezzo : "€ "+i.prezzo) : "";
-        const foto = /^https?:\/\//i.test(i.foto || "") ? i.foto : "";
+        const foto = linkFoto(i.foto);
         const top = `<div class="card-top"><h4>${esc(i.nome)}</h4>${p?`<span class="price">${esc(p)}</span>`:""}</div>`;
         const resto = `${i.descrizione?`<p>${esc(i.descrizione)}</p>`:""}
           ${i.etichetta?`<span class="tag${/veg/i.test(i.etichetta)?" veg":""}">${esc(i.etichetta)}</span>`:""}`;
