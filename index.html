@@ -327,6 +327,7 @@ section.block{padding:72px 0}
 .card.has-photo:hover .card-photo img{transform:scale(1.04)}
 /* computer: la scheda prende tutta la riga; testo a sinistra come le altre, foto a destra alta quanto il testo */
 @media (min-width:700px){
+  #menuBox .card{height:var(--card-h, auto)}   /* stessa altezza per tutte le voci (calcolata da pareggiaSchede) */
   .card.has-photo{grid-column:1 / -1;padding:18px calc(40% + 18px) 16px 18px}
   .card-body{display:block;padding:0}
   .card-photo{position:absolute;top:0;right:0;bottom:0;width:40%;margin:0;aspect-ratio:auto;background:transparent;
@@ -984,6 +985,18 @@ function linkFoto(v){
   if(/^[\w\-.\/ %]+\.(png|jpe?g|webp|gif|avif)$/i.test(t) && !/^\.\.\//.test(t)) return t.replace(/^\.?\//, "");
   return "";
 }
+/* computer: tutte le voci del menù alte uguali, come la più alta (con o senza foto) */
+function pareggiaSchede(){
+  const root = document.documentElement;
+  if(innerWidth < 700){ root.style.removeProperty("--card-h"); return; }
+  root.style.setProperty("--card-h", "auto");
+  let h = 0;
+  document.querySelectorAll("#menuBox .card").forEach(c => { h = Math.max(h, c.offsetHeight); });
+  if(h) root.style.setProperty("--card-h", h + "px");
+}
+let _pareggia;
+addEventListener("resize", () => { clearTimeout(_pareggia); _pareggia = setTimeout(pareggiaSchede, 150); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(pareggiaSchede);
 function showMenu(items){
   STATE.menu = items || [];
   const t = items.find(i => /^titolo$/i.test((i.sezione||"").trim()));
@@ -1019,6 +1032,7 @@ function showMenu(items){
                onerror="const c=this.closest('.card');this.parentNode.remove();c.classList.remove('has-photo');c.innerHTML=c.querySelector('.card-body').innerHTML"></div>${resto}</div></article>`
           : `<article class="card">${top}${resto}</article>`;}).join("")}</div>
     </div>`).join("") || `<p class="menu-intro">Il menù è in aggiornamento.</p>`;
+  pareggiaSchede();
 }
 
 /* ===================== AVVIO ===================== */
