@@ -317,7 +317,7 @@ section.block{padding:72px 0}
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;
   position:relative;overflow:hidden;
 }
-/* prodotti "Lo special" con foto — telefono: foto grande in alto */
+/* voci del menù con foto (colonna G) — telefono: foto grande in alto */
 .card.has-photo{padding:0;border-color:rgba(255,169,10,.45)}
 .card.has-photo::before{z-index:1}
 .card-body{display:flex;flex-direction:column;align-items:flex-start;padding:16px 18px 16px 20px}
@@ -947,7 +947,6 @@ function renderNextChip(t){
 }
 
 const STATE = { tappe: [], menu: [], citta: [], occupati: {}, live: false };
-const SEZIONE_FOTO = "Lo special";   // righe del Menu che mostrano la foto della colonna "immagine"
 
 /* ---------- POSIZIONE SU GOOGLE MAPS ----------
    Dal foglio "Città": prima le coordinate (colonna E), poi l'indirizzo (colonna B);
@@ -1001,7 +1000,8 @@ function showMenu(items){
     img.src = u;
   }
   items = items.filter(i => i !== t && i.nome && !/^(no|n|false|0)$/i.test(i.visibile||""));
-  items.forEach(i => { if(!i.foto && normKey(i.sezione) === normKey(SEZIONE_FOTO) && linkFoto(i.immagine)) i.foto = i.immagine; });
+  // qualsiasi voce con un link/percorso nella colonna "immagine" (G) mostra la foto e prende tutta la riga
+  items.forEach(i => { if(!i.foto && linkFoto(i.immagine)) i.foto = i.immagine; });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
   $("#menuBox").innerHTML = [...secs].map(([s,list]) => `
@@ -1013,7 +1013,7 @@ function showMenu(items){
         const top = `<div class="card-top"><h4>${esc(i.nome)}</h4>${p?`<span class="price">${esc(p)}</span>`:""}</div>`;
         const resto = `${i.descrizione?`<p>${esc(i.descrizione)}</p>`:""}
           ${i.etichetta?`<span class="tag${/veg/i.test(i.etichetta)?" veg":""}">${esc(i.etichetta)}</span>`:""}`;
-        // "Lo special" con foto; se la foto non si carica torna la scheda normale
+        // voce con foto; se la foto non si carica torna la scheda normale
         return foto
           ? `<article class="card has-photo"><div class="card-body">${top}<div class="card-photo"><img src="${esc(foto)}" alt="${esc(i.nome)}" loading="lazy"
                onerror="const c=this.closest('.card');this.parentNode.remove();c.classList.remove('has-photo');c.innerHTML=c.querySelector('.card-body').innerHTML"></div>${resto}</div></article>`
