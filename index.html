@@ -1015,7 +1015,10 @@ function showMenu(items){
   items = items.filter(i => i !== t && i.nome && !/^(no|n|false|0)$/i.test(i.visibile||""));
   // qualsiasi voce con un link/percorso nella colonna "immagine" (G) mostra la foto e prende tutta la riga
   // il percorso scritto nel foglio vale sempre per primo (è il dato aggiornato); i.foto serve per le foto inserite nella cella
-  items.forEach(i => { if(linkFoto(i.immagine)) i.foto = i.immagine; });
+  items.forEach(i => {
+    if(linkFoto(i.immagine)) i.foto = i.immagine;
+    if(/^(no|n|false|0)$/i.test(String(i["vedi img"] || "").trim())) i.foto = "";   // colonna "Vedi img" = No → niente foto
+  });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
   $("#menuBox").innerHTML = [...secs].map(([s,list]) => `
@@ -1074,7 +1077,7 @@ async function init(){
     cacheSet(KT,t); showTappe(t);
   } else if(!cT) showTappe(FALLBACK_TAPPE);
   if(rm.status==="fulfilled"){
-    const m = toObjects(rm.value, ["sezione","nome","descrizione","prezzo","etichetta","visibile","immagine"]);
+    const m = toObjects(rm.value, ["sezione","nome","descrizione","prezzo","etichetta","visibile","immagine","vedi img"]);
     cacheSet(KM,m); showMenu(m);
   } else if(!cM) showMenu(FALLBACK_MENU);
 }
