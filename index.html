@@ -1014,7 +1014,8 @@ function showMenu(items){
   }
   items = items.filter(i => i !== t && i.nome && !/^(no|n|false|0)$/i.test(i.visibile||""));
   // qualsiasi voce con un link/percorso nella colonna "immagine" (G) mostra la foto e prende tutta la riga
-  items.forEach(i => { if(!i.foto && linkFoto(i.immagine)) i.foto = i.immagine; });
+  // il percorso scritto nel foglio vale sempre per primo (è il dato aggiornato); i.foto serve per le foto inserite nella cella
+  items.forEach(i => { if(linkFoto(i.immagine)) i.foto = i.immagine; });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
   $("#menuBox").innerHTML = [...secs].map(([s,list]) => `
