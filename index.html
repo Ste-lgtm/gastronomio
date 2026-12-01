@@ -997,6 +997,11 @@ function pareggiaSchede(){
 let _pareggia;
 addEventListener("resize", () => { clearTimeout(_pareggia); _pareggia = setTimeout(pareggiaSchede, 150); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(pareggiaSchede);
+/* valore della colonna "Vedi img", qualunque sia la grafia dell'intestazione (Vedi img, Vedi immagine, VediImg, Mostra foto…) */
+function vediImg(i){
+  const k = Object.keys(i).find(x => /^(vedi|mostra)\s*(img|immagine|immagini|foto)$/.test(normKey(x)));
+  return k ? (i[k] || "") : "";
+}
 function showMenu(items){
   STATE.menu = items || [];
   const t = items.find(i => /^titolo$/i.test((i.sezione||"").trim()));
@@ -1017,7 +1022,7 @@ function showMenu(items){
   // il percorso scritto nel foglio vale sempre per primo (è il dato aggiornato); i.foto serve per le foto inserite nella cella
   items.forEach(i => {
     if(linkFoto(i.immagine)) i.foto = i.immagine;
-    if(/^(no|n|false|0)$/i.test(String(i["vedi img"] || "").trim())) i.foto = "";   // colonna "Vedi img" = No → niente foto
+    if(/^(no|n|false|0)$/i.test(String(vediImg(i)).trim())) i.foto = "";   // colonna "Vedi img" = No → niente foto
   });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
