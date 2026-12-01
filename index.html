@@ -1020,9 +1020,10 @@ function showMenu(items){
   items = items.filter(i => i !== t && i.nome && !/^(no|n|false|0)$/i.test(i.visibile||""));
   // qualsiasi voce con un link/percorso nella colonna "immagine" (G) mostra la foto e prende tutta la riga
   // il percorso scritto nel foglio vale sempre per primo (è il dato aggiornato); i.foto serve per le foto inserite nella cella
+  // la foto si vede SOLO se nella colonna H "Vedi img" c'è Si (colonna G: percorso/link, oppure foto nella cella)
   items.forEach(i => {
-    if(linkFoto(i.immagine)) i.foto = i.immagine;
-    if(/^(no|n|false|0)$/i.test(String(vediImg(i)).trim())) i.foto = "";   // colonna "Vedi img" = No → niente foto
+    const fonte = linkFoto(i.immagine) ? i.immagine : (i.foto || "");
+    i.foto = /^(s[iì]|yes|x|true|1)$/i.test(String(vediImg(i)).trim()) ? fonte : "";
   });
   const secs = new Map();
   items.forEach(i => { const s=i.sezione||"I nostri panzerotti"; if(!secs.has(s)) secs.set(s,[]); secs.get(s).push(i); });
@@ -1063,12 +1064,15 @@ function applyApi(d, live){
 }
 
 async function init(){
-  const KT="gm_tappe", KM="gm_menu", KA="gm_api";
+  const KT="gm_tappe", KM="gm_menu", KA="gm_api_v2";
   if(CONFIG.ORDINI_URL){
     const c = cacheGet(KA);
     if(c) applyApi(c, false);
-    try{ const d = await apiGet(); cacheSet(KA, {tappe:d.tappe, menu:d.menu, citta:d.citta}); applyApi(d, true); return; }
-    catch(e){ if(c) return; }
+    for(let tentativo = 0; tentativo < 2; tentativo++){
+      try{ const d = await apiGet(); cacheSet(KA, {tappe:d.tappe, menu:d.menu, citta:d.citta}); applyApi(d, true); return; }
+      catch(e){ console.warn("Dati dal foglio non ricevuti:", e); await new Promise(r => setTimeout(r, 2500)); }
+    }
+    if(c) return;
   }
   if(!CONFIG.SHEET_ID){ showTappe(FALLBACK_TAPPE); showMenu(FALLBACK_MENU); return; }
 
