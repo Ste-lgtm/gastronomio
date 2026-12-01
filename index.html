@@ -317,6 +317,21 @@ section.block{padding:72px 0}
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;
   position:relative;overflow:hidden;
 }
+/* prodotti "Lo special" con foto — telefono: foto grande in alto */
+.card.has-photo{padding:0;border-color:rgba(255,169,10,.45)}
+.card.has-photo::before{z-index:1}
+.card-body{display:flex;flex-direction:column;align-items:flex-start;padding:16px 18px 16px 20px}
+.card-body .card-top{align-self:stretch}
+.card-photo{order:-1;align-self:stretch;margin:-16px -18px 14px -20px;aspect-ratio:4/3;overflow:hidden;background:#2a2117}
+.card-photo img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.card.has-photo:hover .card-photo img{transform:scale(1.04)}
+/* computer: la scheda prende tutta la riga; testo a sinistra come le altre, foto a destra alta quanto il testo */
+@media (min-width:700px){
+  .card.has-photo{grid-column:1 / -1;padding:18px calc(40% + 18px) 16px 18px}
+  .card-body{display:block;padding:0}
+  .card-photo{position:absolute;top:0;right:0;bottom:0;width:40%;margin:0;aspect-ratio:auto;background:transparent;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 30%);mask-image:linear-gradient(to right,transparent 0,#000 30%)}
+}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--orange)}
 .card-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .card h4{font-family:var(--cond);font-weight:600;text-transform:uppercase;font-size:1.35rem;line-height:1.1;color:var(--white);letter-spacing:.02em}
@@ -982,11 +997,15 @@ function showMenu(items){
       <h3>${esc(s)}</h3>
       <div class="cards">${list.map(i => {
         const p = i.prezzo ? (/€/.test(i.prezzo) ? i.prezzo : "€ "+i.prezzo) : "";
-        return `<article class="card">
-          <div class="card-top"><h4>${esc(i.nome)}</h4>${p?`<span class="price">${esc(p)}</span>`:""}</div>
-          ${i.descrizione?`<p>${esc(i.descrizione)}</p>`:""}
-          ${i.etichetta?`<span class="tag${/veg/i.test(i.etichetta)?" veg":""}">${esc(i.etichetta)}</span>`:""}
-        </article>`;}).join("")}</div>
+        const foto = /^https?:\/\//i.test(i.foto || "") ? i.foto : "";
+        const top = `<div class="card-top"><h4>${esc(i.nome)}</h4>${p?`<span class="price">${esc(p)}</span>`:""}</div>`;
+        const resto = `${i.descrizione?`<p>${esc(i.descrizione)}</p>`:""}
+          ${i.etichetta?`<span class="tag${/veg/i.test(i.etichetta)?" veg":""}">${esc(i.etichetta)}</span>`:""}`;
+        // "Lo special" con foto; se la foto non si carica torna la scheda normale
+        return foto
+          ? `<article class="card has-photo"><div class="card-body">${top}<div class="card-photo"><img src="${esc(foto)}" alt="${esc(i.nome)}" loading="lazy"
+               onerror="const c=this.closest('.card');this.parentNode.remove();c.classList.remove('has-photo');c.innerHTML=c.querySelector('.card-body').innerHTML"></div>${resto}</div></article>`
+          : `<article class="card">${top}${resto}</article>`;}).join("")}</div>
     </div>`).join("") || `<p class="menu-intro">Il menù è in aggiornamento.</p>`;
 }
 
